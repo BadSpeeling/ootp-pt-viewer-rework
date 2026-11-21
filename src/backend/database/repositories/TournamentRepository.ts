@@ -1,6 +1,6 @@
 import { Database } from "../Database";
 import { Repository } from "./Repository";
-import { GetLastestTournamentResultsQuery } from "./types";
+import { GetLastestTournamentResultsQuery, GetTimeframeTournamentRecordsQuery, GetTournamentResultQuery } from "./types";
 import { TournamentRecord, TournamentBattingStats, TournamentPitchingStats, TournamentResult } from '../../../userInterfaceTypes';
 import { TournamentBattingStatsSum, TournamentPitchingStatsSum } from '../../types'
 
@@ -8,16 +8,6 @@ export class TournamentRepository extends Repository {
 
     constructor (database: Database) {
         super(database);
-    }
-
-    public async getLatestTournamentResultsAsync (query: GetLastestTournamentResultsQuery) {
-
-        const script = this.getLatestTournamentResultsScript(query);
-		await this.database.openConnection();
-        const tournamentResults = await this.database.getAllMapped<TournamentRecord>(script);
-		await this.database.closeConnection();
-        return tournamentResults;
-
     }
 
     public async deleteTournamentAsync (statsBatchID: number) {
@@ -44,21 +34,55 @@ DELETE FROM StatsBatch WHERE StatsBatchID = ${statsBatchID};
 
     }
 
-	public async getTournamentResultAsync (statsBatchID: number): Promise<TournamentResult>  {
+	public async getTimeframeTournamentRecords (command: GetTimeframeTournamentRecordsQuery): Promise<TournamentRecord[]> {
 
 		try {
 			await this.database.openConnection();
-			await this.database.execute(this.loadRawPitchingTournamentResultScript(statsBatchID));
-			const tournamentRecord = await this.database.getMapped<TournamentRecord>(this.getTournamentWinResult());
-			const tournamentPitchingTotals = await this.database.getAllMapped<TournamentPitchingStatsSum>(this.getTournamentPitchingTotals());
-			const tournamentBattingTotals = await this.database.getAllMapped<TournamentBattingStatsSum>(this.getTournamentBattingTotals(statsBatchID));
+			await this.database.execute(this.statsBatchLoadSeriesScript(command.StartDate, command.EndDate, command.TournamentTypeID));
+			await this.database.execute(this.loadRawPitchingTournamentResultScript());
+			const tournamentRecords = await this.database.getAllMapped<TournamentRecord>(this.getTournamentWinResults());
+
+			return this.getTeamRecordResults(tournamentRecords, command.MyTeamName);
+		}
+		finally {
+			await this.database.closeConnection();
+		}
+
+	}
+
+	public async getLatestTournamentRecords (query: GetLastestTournamentResultsQuery): Promise<TournamentRecord[]> {
+
+		try {
+			await this.database.openConnection();
+			await this.database.execute(this.statsBatchLoadLatestScript(query.TournamentCount));
+			await this.database.execute(this.loadRawPitchingTournamentResultScript());
+			const tournamentRecord = await this.database.getAllMapped<TournamentRecord>(this.getTournamentWinResults());
+
+			return this.getTeamRecordResults(tournamentRecord, query.TeamName);
+		}
+		finally {
+			await this.database.closeConnection();
+		}
+
+	}
+
+	public async getTournamentResultAsync (query: GetTournamentResultQuery): Promise<TournamentResult>  {
+
+		try {
+			await this.database.openConnection();
+			await this.database.execute(this.statsBatchLoadSingleScript(query.StatsBatchID));
+			await this.database.execute(this.loadRawPitchingTournamentResultScript());
+			const tournamentRecords = await this.database.getAllMapped<TournamentRecord>(this.getTournamentWinResults());
+			const teamTournamentRecord = this.getTeamRecordResult(tournamentRecords, query.MyTeamName);
+			
+			const tournamentPitchingTotals = await this.database.getAllMapped<TournamentPitchingStatsSum>(this.getTournamentPitchingTotalsScript("ANY"));
+			const tournamentBattingTotals = await this.database.getAllMapped<TournamentBattingStatsSum>(this.getTournamentBattingTotalsScript("ANY"));
 
 			const tournamentBattingResult = this.addBattingRateStats(tournamentBattingTotals);
 			const tournamentPitchingResult = this.addPitchingRateStats(tournamentPitchingTotals);
 
-
 			return {
-				TournamentRecord: tournamentRecord,
+				TournamentRecord: teamTournamentRecord,
 				TournamentBattingStats: tournamentBattingResult,
 				TournamentPitchingStats: tournamentPitchingResult,
 			}
@@ -69,61 +93,62 @@ DELETE FROM StatsBatch WHERE StatsBatchID = ${statsBatchID};
 
 	}
 
-    private getLatestTournamentResultsScript (query: GetLastestTournamentResultsQuery) {
+	private getTeamRecordResults (tournamentRecords: TournamentRecord[], teamName: string) {
 
-        return `
-SELECT r.*, tt.Name TournamentName, sb.TournamentStartDate
-FROM (
-	SELECT SUM(W) W, SUM(L) L, sb.StatsBatchID, ps.TeamName, sb.TournamentTypeID
-	FROM (
-		SELECT StatsBatchID, TournamentTypeID
-		FROM StatsBatch
-		WHERE 1=1
-		${query.TournamentTypeID ? `AND TournamentTypeID = ${query.TournamentTypeID}` : ""}		
-		ORDER BY UNIXEPOCH(TournamentStartDate) DESC, TournamentTypeID
-		${query.TournamentCount ? "LIMIT " + query.TournamentCount : ""}
-	) sb
-	JOIN PitchingStats ps on sb.StatsBatchID = ps.StatsBatchID
-	JOIN TournamentType tt on sb.TournamentTypeID = tt.TournamentTypeID
-	WHERE 1=1
-	AND TeamName = '${query.TeamName}'
-	GROUP BY sb.StatsBatchID, ps.TeamName, sb.TournamentTypeID
-) r
-JOIN TournamentType tt on r.TournamentTypeID = tt.TournamentTypeID
-JOIN StatsBatch sb on r.StatsBatchID = sb.StatsBatchID      
-ORDER BY UNIXEPOCH(TournamentStartDate) DESC, TournamentTypeID  
-`
-    }
+		const tournamentRecord = tournamentRecords.filter(tr => tr.TeamName === teamName);
 
-	private loadRawPitchingTournamentResultScript (statsBatchID: number) {
+		if (tournamentRecord.length > 0) {
+			return tournamentRecord;
+		}
+		else {
+			throw Error("Could not find " + teamName + " in record result");
+		}
+
+	}
+
+	private getTeamRecordResult (tournamentRecords: TournamentRecord[], teamName: string) {
+		
+		const teamRecordResults = this.getTeamRecordResults(tournamentRecords, teamName);
+		
+		if (teamRecordResults.length === 1) {
+			return teamRecordResults[0];
+		}
+		else {
+			throw Error("Only 1 record result was expected");
+		}
+
+	}
+
+	private loadRawPitchingTournamentResultScript () {
 		return `
 create table temp.TournamentPitchingStats as
-select StatsBatchID,PtCardID,TeamName,W,L,G,GS,K,BB,HR,HA,ER,round([IP],0) * 3 + (case when instr(cast([IP] as text),'.') = 0 then 0 else substr(cast([IP] as text), instr(cast([IP] as text),'.')+1) end) Outs
-from PitchingStats
-where StatsBatchID = ${statsBatchID}
+select ps.StatsBatchID,PtCardID,TeamName,W,L,G,GS,K,BB,HR,HA,ER,round([IP],0) * 3 + (case when instr(cast([IP] as text),'.') = 0 then 0 else substr(cast([IP] as text), instr(cast([IP] as text),'.')+1) end) Outs
+from PitchingStats ps
+join temp.CurrentStatsBatch t on ps.StatsBatchID = t.StatsBatchID
 		`
 	}
 
-	private getTournamentWinResult () {
+	private getTournamentWinResults () {
 		return `
-select r.*, tt.Name TournamentName
+select r.*, tt.Name TournamentName, TeamName, sb.TournamentStartDate
 from (
-	select SUM(W) W, SUM(L) L, StatsBatchID
+	select SUM(W) W, SUM(L) L, StatsBatchID, TeamName
 	from temp.TournamentPitchingStats
-	where TeamName = 'Lil Dicky'
-	group by StatsBatchID
+	group by StatsBatchID, TeamName
 ) r
 join StatsBatch sb on sb.StatsBatchID = r.StatsBatchID
 join TournamentType tt on sb.TournamentTypeID = tt.TournamentTypeID
 		`
 	}
 
-	private getTournamentPitchingTotals () {
+	private getTournamentPitchingTotalsScript (teamName: string|'ANY') {
 		return `
 select c.CardTitle, c.PtCardID, c.CardValue, c.Position, c.Throws, SummedStats.*
 from (
 	select PtCardID, SUM(G) G, SUM(GS) GS, SUM(K) K, SUM(BB) BB, SUM(HR) HR, SUM(HA) HA, SUM(ER) ER, SUM(Outs) Outs
     from temp.TournamentPitchingStats
+	where 1=1
+	${teamName != 'ANY' ? `AND TeamName = '${teamName}'` : ''}	
 	group by PtCardID
 ) SummedStats
 join PtCard c on SummedStats.PtCardID = c.PtCardID
@@ -131,14 +156,15 @@ ORDER BY SummedStats.Outs DESC
 		`
 	}
 
-	private getTournamentBattingTotals (statsBatchID: number) {
+	private getTournamentBattingTotalsScript (teamName: string|'ANY') {
 		return `
 select c.PtCardID, c.CardTitle, c.CardValue, c.Position, c.Bats, SummedStats.*
 from (
 	select PtCardID, SUM([G]) [G], SUM([GS]) [GS], SUM([PA]) [PA], SUM([AB]) [AB], SUM([H]) [H], SUM([HR]) [HR], SUM([BB]) [BB], SUM([IBB]) [IBB], SUM([HP]) [HP], SUM([SH]) [SH], SUM([SF]) [SF], SUM([SO]) [SO], SUM([TB]) [TB], ROUND(SUM([WAR]),1) [WAR], SUM([SB]) [SB], SUM([CS]) [CS]
 	from BattingStats bs
-	join StatsBatch sb on bs.StatsBatchID = sb.StatsBatchID
-	where sb.StatsBatchID = ${statsBatchID}
+	join temp.CurrentStatsBatch t on bs.StatsBatchID = t.StatsBatchID
+	where 1=1
+	${teamName != 'ANY' ? `AND TeamName = '${teamName}'` : ''}	
 	group by bs.PtCardID
 ) SummedStats
 join PtCard c on SummedStats.PtCardID = c.PtCardID
@@ -183,6 +209,38 @@ order by SummedStats.PA DESC
 
         });
 
+	}
+
+	private statsBatchLoadSingleScript (statsBatchID: number) {
+		return `
+CREATE TABLE temp.CurrentStatsBatch AS 
+SELECT StatsBatchID,TournamentTypeID,TournamentStartDate,Timestamp
+FROM StatsBatch
+WHERE StatsBatchID = ${statsBatchID}
+ORDER BY UNIXEPOCH(TournamentStartDate) DESC, TournamentTypeID ASC		
+		`		
+	}
+
+	private statsBatchLoadLatestScript (tournamentCount: number) {
+		return `
+CREATE TABLE temp.CurrentStatsBatch AS 
+SELECT StatsBatchID,TournamentTypeID,TournamentStartDate,Timestamp
+FROM StatsBatch
+ORDER BY UNIXEPOCH(TournamentStartDate) DESC, TournamentTypeID ASC		
+LIMIT ${tournamentCount}
+		`
+	}
+
+	private statsBatchLoadSeriesScript (startDate: string|null, endDate: string|null, tournamentTypeID: number) {
+		return `
+CREATE TABLE temp.CurrentStatsBatch AS 
+SELECT StatsBatchID,TournamentTypeID,TournamentStartDate,Timestamp
+FROM StatsBatch
+WHERE TournamentTypeID = ${tournamentTypeID}
+${startDate ? `AND UNIXEPOCH(TournamentStartDate) >= UNIXEPOCH('${startDate}')` : ''}
+${endDate ? `AND UNIXEPOCH(TournamentStartDate) <= UNIXEPOCH('${endDate}')` : ''}
+ORDER BY UNIXEPOCH(TournamentStartDate) DESC				
+		`
 	}
 
 }

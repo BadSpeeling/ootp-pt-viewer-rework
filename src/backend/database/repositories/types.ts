@@ -6,10 +6,21 @@ export interface CreateStatsBatchCommand {
     TournamentStartDate: string,
 }
 
+export interface GetTimeframeTournamentRecordsQuery {
+    TournamentTypeID: number,
+    MyTeamName: string,
+    StartDate: string|null,
+    EndDate: string|null,
+}
+
 export interface GetLastestTournamentResultsQuery {
     TeamName: string,
-    TournamentCount?: number,
-    TournamentTypeID?: number,
+    TournamentCount: number
+}
+
+export interface GetTournamentResultQuery {
+    StatsBatchID: number,
+    MyTeamName: string,
 }
 
 export interface PtRosterResult {

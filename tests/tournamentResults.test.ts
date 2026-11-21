@@ -8,7 +8,7 @@ import { initializeDatabase } from './util'
 import { DataInserter } from '../src/backend/database/DataInserter';
 import { BattingStats, PitchingStats, PtCard, StatsBatch, TournamentType } from '../src/backend/database/DatabaseTypes';
 import { TournamentRepository } from '../src/backend/database/repositories';
-import { getRecentTournamentResultsHandlerAsync } from '../src/handlers';
+import { getLatestTournamentResultsHandlerAsync } from '../src/handlers';
 
 const databaseFilePath = ['E:','ootp_data','sqlite','test','tournament-tests']
 
@@ -99,10 +99,9 @@ test('Recent Tournament Result Query', async () => {
     await dataInserter.insertRawDataAsync(statsBatches, "StatsBatch"); 
     await dataInserter.insertRawDataAsync(pitchingStats, "PitchingStats");
 
-    const results = await getRecentTournamentResultsHandlerAsync(db, {
+    const results = await getLatestTournamentResultsHandlerAsync(db, {
         TeamName: "Lil Dicky",
-        TournamentCount: 50,
-        TournamentTypeID: 1,
+        TournamentCount: 1,
     });
     
     expect(results.length === 1).toBeTruthy();
@@ -213,95 +212,7 @@ test('Recent Tournament Result Query', async () => {
 
 // });
 
-// test('Exclude tournament outside of dates', async () => {
-
-//     const datatableModelReader = new ProjectJsonModelReader<DatatableModel>("tableColumns.json");
-//     const db = await initializeDatabase(databaseFilePath, datatableModelReader);
-
-//     const datatableModels = await datatableModelReader.getJsonModels()
-
-//     const tournamentTypes: Partial<TournamentType>[] = [
-//         {
-//             TournamentTypeID: 1,          
-//             Name: "Type 1",  
-//         }
-//     ]
-
-//     const statsBatches: Partial<StatsBatch>[] = [
-//         {
-//             StatsBatchID: 1,
-//             TournamentTypeID: 1,
-//             TournamentStartDate: '2026-01-01'            
-//         },
-//         {
-//             StatsBatchID: 2,
-//             TournamentTypeID: 1,
-//             TournamentStartDate: '2027-01-01'            
-//         }
-//     ]
-
-//     const pitchingStats: Partial<PitchingStats>[] = [
-//         {
-//             PitchingStatsID: 1,
-//             StatsBatchID: 1,
-//             PtCardID: 1,
-//             W: 0,
-//             L: 1,
-//             TeamName: "Lil Dicky"
-//         },
-//         {
-//             PitchingStatsID: 2,
-//             StatsBatchID: 1,
-//             PtCardID: 2,
-//             W: 3,
-//             L: 1,
-//             TeamName: "Lil Dicky"
-//         },
-//         {
-//             PitchingStatsID: 3,
-//             StatsBatchID: 2,
-//             PtCardID: 4,
-//             W: 1,
-//             L: 3,
-//             TeamName: "Lil Dicky"
-//         },
-//         {
-//             PitchingStatsID: 4,
-//             StatsBatchID: 2,
-//             PtCardID: 2,
-//             W: 3,
-//             L: 3,
-//             TeamName: "Lil Dicky"
-//         }
-//     ]
-
-//     const dataInserter = new DataInserter(db, datatableModels);
-//     await dataInserter.insertRawDataAsync(tournamentTypes, "TournamentType"); 
-//     await dataInserter.insertRawDataAsync(statsBatches, "StatsBatch"); 
-//     await dataInserter.insertRawDataAsync(pitchingStats, "PitchingStats");
-
-//     const results = await getRecentTournamentResultsHandlerAsync(db, {
-//         TeamName: "Lil Dicky",
-//         TournamentCount: 50,
-//         Timeframe: {
-//             StartDate: '2026-12-31',
-//             EndDate: '2099-12-31',
-//         },
-//     });
-
-//     expect(results.length === 1).toBeTruthy();
-
-//     const tournamentResult = results.find(r => r.StatsBatchID === 2)!;
-//     expect(tournamentResult.W === 4).toBeTruthy();
-//     expect(tournamentResult.L === 6).toBeTruthy();
-//     expect(tournamentResult.StatsBatchID === 2).toBeTruthy();
-//     expect(tournamentResult.TeamName === 'Lil Dicky').toBeTruthy();
-//     expect(tournamentResult.TournamentName === "Type 1").toBeTruthy();
-//     expect(tournamentResult.TournamentStartDate === "2027-01-01").toBeTruthy();
-
-// });
-
-test('Limit tournament counts', async () => {
+test('Exclude tournament outside of dates', async () => {
 
     const datatableModelReader = new ProjectJsonModelReader<DatatableModel>("tableColumns.json");
     const db = await initializeDatabase(databaseFilePath, datatableModelReader);
@@ -312,6 +223,10 @@ test('Limit tournament counts', async () => {
         {
             TournamentTypeID: 1,          
             Name: "Type 1",  
+        },
+        {
+            TournamentTypeID: 2,          
+            Name: "Type 2",  
         }
     ]
 
@@ -319,6 +234,11 @@ test('Limit tournament counts', async () => {
         {
             StatsBatchID: 1,
             TournamentTypeID: 1,
+            TournamentStartDate: '2026-01-01'            
+        },
+        {
+            StatsBatchID: 3,
+            TournamentTypeID: 2,
             TournamentStartDate: '2026-01-01'            
         },
         {
@@ -339,10 +259,42 @@ test('Limit tournament counts', async () => {
         },
         {
             PitchingStatsID: 2,
-            StatsBatchID: 2,
-            PtCardID: 1,
-            W: 0,
+            StatsBatchID: 1,
+            PtCardID: 2,
+            W: 3,
             L: 1,
+            TeamName: "Lil Dicky"
+        },
+        {
+            PitchingStatsID: 6,
+            StatsBatchID: 1,
+            PtCardID: 2,
+            W: 3,
+            L: 1,
+            TeamName: "not Lil Dicky"
+        },
+        {
+            PitchingStatsID: 3,
+            StatsBatchID: 2,
+            PtCardID: 4,
+            W: 1,
+            L: 3,
+            TeamName: "Lil Dicky"
+        },
+        {
+            PitchingStatsID: 4,
+            StatsBatchID: 2,
+            PtCardID: 2,
+            W: 3,
+            L: 3,
+            TeamName: "Lil Dicky"
+        },        
+        {
+            PitchingStatsID: 5,
+            StatsBatchID: 3,
+            PtCardID: 2,
+            W: 3,
+            L: 3,
             TeamName: "Lil Dicky"
         }
     ]
@@ -352,12 +304,23 @@ test('Limit tournament counts', async () => {
     await dataInserter.insertRawDataAsync(statsBatches, "StatsBatch"); 
     await dataInserter.insertRawDataAsync(pitchingStats, "PitchingStats");
 
-    const results = await getRecentTournamentResultsHandlerAsync(db, {
-        TeamName: "Lil Dicky",
-        TournamentCount: 1,
+    const repository = new TournamentRepository(db);
+    const results = await repository.getTimeframeTournamentRecords({
+        TournamentTypeID: 1,
+        StartDate: '2026-01-01',
+        EndDate: '2026-12-31',
+        MyTeamName: 'Lil Dicky'
     });
 
     expect(results.length === 1).toBeTruthy();
+
+    const tournamentResult = results.find(r => r.StatsBatchID === 1)!;
+    expect(tournamentResult.W === 3).toBeTruthy();
+    expect(tournamentResult.L === 2).toBeTruthy();
+    expect(tournamentResult.StatsBatchID === 1).toBeTruthy();
+    expect(tournamentResult.TeamName === 'Lil Dicky').toBeTruthy();
+    expect(tournamentResult.TournamentName === "Type 1").toBeTruthy();
+    expect(tournamentResult.TournamentStartDate === "2026-01-01").toBeTruthy();
 
 });
 
@@ -416,9 +379,9 @@ test('Specific tournament type', async () => {
     await dataInserter.insertRawDataAsync(statsBatches, "StatsBatch"); 
     await dataInserter.insertRawDataAsync(pitchingStats, "PitchingStats");
 
-    const results = await getRecentTournamentResultsHandlerAsync(db, {
+    const results = await getLatestTournamentResultsHandlerAsync(db, {
         TeamName: "Lil Dicky",
-        TournamentTypeID: 1,
+        TournamentCount: 10
     });
 
     expect(results.length === 1).toBeTruthy();
@@ -652,7 +615,10 @@ test('Get full tournament result', async () => {
     await dataInserter.insertRawDataAsync(pitchingStats, "PitchingStats");
 
     const repository = new TournamentRepository(db);
-    const result = await repository.getTournamentResultAsync(1);
+    const result = await repository.getTournamentResultAsync({
+        StatsBatchID: 1,
+        MyTeamName: 'Lil Dicky'
+    });
 
     expect(result.TournamentRecord).toMatchObject({
         W: 7,
