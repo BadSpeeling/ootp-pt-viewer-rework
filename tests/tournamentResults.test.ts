@@ -654,14 +654,14 @@ test('Get full tournament result', async () => {
     const repository = new TournamentRepository(db);
     const result = await repository.getTournamentResultAsync(1);
 
-    expect(result.tournamentRecord).toMatchObject({
+    expect(result.TournamentRecord).toMatchObject({
         W: 7,
         L: 5,
         StatsBatchID: 1,
         TournamentName: 'Test Tournament',
     });
-    expect(result.tournamentBattingResult).toHaveLength(3);
-    expect(result.tournamentBattingResult).toEqual(expect.arrayContaining([
+    expect(result.TournamentBattingStats).toHaveLength(3);
+    expect(result.TournamentBattingStats).toEqual(expect.arrayContaining([
         expect.objectContaining({
             PtCardID: 1,
             PA: 50,
@@ -678,7 +678,7 @@ test('Get full tournament result', async () => {
             HR: 3,
         })
     ]));
-    expect(result.tournamentPitchingResult).toEqual(expect.arrayContaining([
+    expect(result.TournamentPitchingStats).toEqual(expect.arrayContaining([
         expect.objectContaining({
             PtCardID: 1,
             G: 9,
