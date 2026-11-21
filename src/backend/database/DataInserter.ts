@@ -64,7 +64,6 @@ export class DataInserter {
         try {
             await this.database.openConnection();
             await this.database.execute(insertScript);
-            await this.database.closeConnection();
         }
         catch (err) {
             
@@ -75,6 +74,9 @@ export class DataInserter {
                 throw Error ("Failed executing the insert script : " + (err as Error).message + "\n\nScript: " + insertScript);
             }
             
+        }
+        finally {
+            await this.database.closeConnection();
         }
 
     }
