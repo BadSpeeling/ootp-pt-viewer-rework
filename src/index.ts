@@ -5,15 +5,15 @@ import { OotpExportDataColumn, PtDataExportFile, ImportStatFileRequest } from '.
 import { PtDataExportState, ImportCardResult } from './backend/enums'
 
 import { Database } from './backend/database/Database';
-import { GetLastestTournamentResultsQuery } from './backend/database/repositories/types';
+import { GetLatestTournamentRecordsQuery, GetTimeframeTournamentRecordsQuery as GetTimeframeTournamentResultsQuery } from './backend/database/repositories/types';
 
-import { LiveUpdate, TournamentType, TournamentBattingStats, TournamentPitchingStats, TournamentRecord, PtCardRatings, TournamentResult } from './userInterfaceTypes';
+import { LiveUpdate, TournamentType, TournamentBattingStats, TournamentPitchingStats, TournamentRecord, PtCardRatings, TournamentResult, TimeframeTournamentResults } from './userInterfaceTypes';
 
 import { OotpCsvExportReader } from './backend/export-reader';
 import { ProjectJsonModelReader } from './backend/database-creator';
 import { BattingStatsFilter, IBattingStatsGetter, IPitchingStatsGetter, LocalSqliteBattingStatsGetter, LocalSqlitePitchingStatsGetter, PitchingStatsFilter } from './backend/stats-reading';
 
-import { createLiveUpdateHandlerAsync, getLiveUpdatesHandlerAsync, getPtRosterHandlerAsync, getRecentTournamentResultsHandlerAsync, getTournamentResultAsync, getTournamentTypesHandlerAsync } from './handlers';
+import { createLiveUpdateHandlerAsync, getLiveUpdatesHandlerAsync, getPtRosterHandlerAsync, getLatestTournamentRecordsHandlerAsync, getTournamentResultHandlerAsync, getTournamentTypesHandlerAsync, getTimeframeTournamentRecordsHandlerAsync, getTimeframeTournamentResultsHandlerAsync } from './handlers';
 
 import { PtCardImporter } from './backend/PtCardImporter';
 import { PtFolderSearcher } from './backend/PtFolderSearcher';
@@ -37,7 +37,8 @@ declare global {
         clearPtDataFolder: (ptDataFolderPath: string[]) => Promise<void>,
         getTournamentBattingStats: (battingStatsFilter: BattingStatsFilter) => Promise<TournamentBattingStats[]>,
         getTournamentPitchingStats: (pitchingStatsFilter: PitchingStatsFilter) => Promise<TournamentPitchingStats[]>,
-        getLatestTournamentResults: (query: GetLastestTournamentResultsQuery) => Promise<TournamentRecord[]>,
+        getLatestTournamentRecords: (query: GetLatestTournamentRecordsQuery) => Promise<TournamentRecord[]>,
+        getTimeframeTournamentResults: (query: GetTimeframeTournamentResultsQuery) => Promise<TimeframeTournamentResults | null>,
         getPtRoster: () => Promise<PtCardRatings[]>,
         getTournamentResult: (statsBatchID: number) => Promise<TournamentResult | null>,
     }
@@ -106,7 +107,8 @@ ipcMain.handle('getTournamentTypes', getTournamentTypes);
 ipcMain.handle('clearPtDataFolder', clearPtDataFolder);
 ipcMain.handle('getTournamentBattingStats', getTournamentBattingStats);
 ipcMain.handle('getTournamentPitchingStats', getTournamentPitchingStats);
-ipcMain.handle('getLatestTournamentResults', getLatestTournamentResults);
+ipcMain.handle('getLatestTournamentRecords', getLatestTournamentRecords);
+ipcMain.handle('getTimeframeTournamentResults', getTimeframeTournamentResults);
 ipcMain.handle('getPtRoster', getPtRoster);
 ipcMain.handle('getTournamentResult', getTournamentResult);
 
@@ -257,13 +259,13 @@ async function getTournamentPitchingStats (e: IpcMainInvokeEvent, filter: Pitchi
 
 }
 
-async function getLatestTournamentResults (e: IpcMainInvokeEvent, query: GetLastestTournamentResultsQuery) {
+async function getLatestTournamentRecords (e: IpcMainInvokeEvent, query: GetLatestTournamentRecordsQuery) {
 
     try {
 
         const db = getDatabase();
-        const tournaments = await getRecentTournamentResultsHandlerAsync(db, query);
-        return tournaments;
+        const tournamentRecords = await getLatestTournamentRecordsHandlerAsync(db, query);
+        return tournamentRecords;
 
     }
     catch (err) {
@@ -273,12 +275,29 @@ async function getLatestTournamentResults (e: IpcMainInvokeEvent, query: GetLast
 
 }
 
+async function getTimeframeTournamentResults (e: IpcMainInvokeEvent, query: GetTimeframeTournamentResultsQuery) {
+
+    try {
+        const db = getDatabase();
+        const tournamentRecords = await getTimeframeTournamentResultsHandlerAsync(db, query);
+        return tournamentRecords;
+    }
+    catch (err) {
+        //TODO: log
+        return null;
+    }
+
+}
+
 async function getTournamentResult (e: IpcMainInvokeEvent, statsBatchID: number) {
 
     try {
 
         const db = getDatabase();
-        const tournament = await getTournamentResultAsync(db, statsBatchID);
+        const tournament = await getTournamentResultHandlerAsync(db, {
+          StatsBatchID: statsBatchID,
+          MyTeamName: settings.currentTeamName,
+        });
         return tournament;
 
     }

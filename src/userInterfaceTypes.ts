@@ -41,6 +41,12 @@ export interface TournamentResult {
     TournamentPitchingStats: TournamentPitchingStats[],
 }
 
+export interface TimeframeTournamentResults {
+    TournamentRecords: TournamentRecord[],
+    TournamentBattingStats: TournamentBattingStats[],
+    TournamentPitchingStats: TournamentPitchingStats[],
+}
+
 export interface TournamentBattingStats {
     CardTitle: string,
     CardValue: number,

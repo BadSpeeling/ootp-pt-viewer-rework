@@ -4,7 +4,7 @@ import { LiveUpdateRepository, PtRosterRepository, TournamentRepository, Tournam
 import { mapLiveUpdate, mapPtRoster, mapTournamentTypes } from './backend/mappers';
 import { LiveUpdate, TournamentType, PtCardRatings } from './userInterfaceTypes';
 import { OotpDataExport } from "./backend/export-stats";
-import { GetLastestTournamentResultsQuery } from "./backend/database/repositories/types";
+import { GetLatestTournamentRecordsQuery, GetTimeframeTournamentRecordsQuery, GetTournamentResultQuery } from "./backend/database/repositories/types";
 
 export async function getLiveUpdatesHandlerAsync (database: Database): Promise<LiveUpdate[]> {
 
@@ -41,10 +41,26 @@ export async function getPtRosterHandlerAsync (database: Database, exportedPtRos
 
 }
 
-export async function getRecentTournamentResultsHandlerAsync (database: Database, query: GetLastestTournamentResultsQuery) {
+export async function getLatestTournamentRecordsHandlerAsync (database: Database, query: GetLatestTournamentRecordsQuery) {
 
 	const repo = new TournamentRepository(database);
-    const tournamentResults = await repo.getLatestTournamentResultsAsync(query);
+    const tournamentResults = await repo.getLatestTournamentRecords(query);
+    return tournamentResults;
+
+}
+
+export async function getTimeframeTournamentResultsHandlerAsync (database: Database, query: GetTimeframeTournamentRecordsQuery) {
+
+	const repo = new TournamentRepository(database);
+    const tournamentResults = await repo.getTimeframeTournamentResultsAsync(query);
+    return tournamentResults;
+
+}
+
+export async function getTimeframeTournamentRecordsHandlerAsync (database: Database, query: GetTimeframeTournamentRecordsQuery) {
+
+	const repo = new TournamentRepository(database);
+    const tournamentResults = await repo.getTimeframeTournamentRecords(query);
     return tournamentResults;
 
 }
@@ -56,9 +72,9 @@ export async function deleteTournamentHandlerAsync (database: Database, statsBat
 
 }
 
-export async function getTournamentResultAsync (database: Database, statsBatchID: number) {
+export async function getTournamentResultHandlerAsync (database: Database, query: GetTournamentResultQuery) {
 	
 	const repo = new TournamentRepository(database);
-	return await repo.getTournamentResultAsync(statsBatchID);
+	return await repo.getTournamentResultAsync(query);
 
 }

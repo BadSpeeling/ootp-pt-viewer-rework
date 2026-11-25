@@ -13,7 +13,7 @@ export interface GetTimeframeTournamentRecordsQuery {
     EndDate: string|null,
 }
 
-export interface GetLastestTournamentResultsQuery {
+export interface GetLatestTournamentRecordsQuery {
     TeamName: string,
     TournamentCount: number
 }

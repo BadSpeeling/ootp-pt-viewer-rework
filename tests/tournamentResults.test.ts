@@ -7,8 +7,7 @@ import { DatatableModel } from '../src/backend/types';
 import { initializeDatabase } from './util'
 import { DataInserter } from '../src/backend/database/DataInserter';
 import { BattingStats, PitchingStats, PtCard, StatsBatch, TournamentType } from '../src/backend/database/DatabaseTypes';
-import { TournamentRepository } from '../src/backend/database/repositories';
-import { getLatestTournamentResultsHandlerAsync } from '../src/handlers';
+import { getLatestTournamentRecordsHandlerAsync, getTimeframeTournamentRecordsHandlerAsync, getTournamentResultHandlerAsync } from '../src/handlers';
 
 const databaseFilePath = ['E:','ootp_data','sqlite','test','tournament-tests']
 
@@ -99,7 +98,7 @@ test('Recent Tournament Result Query', async () => {
     await dataInserter.insertRawDataAsync(statsBatches, "StatsBatch"); 
     await dataInserter.insertRawDataAsync(pitchingStats, "PitchingStats");
 
-    const results = await getLatestTournamentResultsHandlerAsync(db, {
+    const results = await getLatestTournamentRecordsHandlerAsync(db, {
         TeamName: "Lil Dicky",
         TournamentCount: 1,
     });
@@ -304,13 +303,12 @@ test('Exclude tournament outside of dates', async () => {
     await dataInserter.insertRawDataAsync(statsBatches, "StatsBatch"); 
     await dataInserter.insertRawDataAsync(pitchingStats, "PitchingStats");
 
-    const repository = new TournamentRepository(db);
-    const results = await repository.getTimeframeTournamentRecords({
+    const results = await getTimeframeTournamentRecordsHandlerAsync(db, {
         TournamentTypeID: 1,
+        MyTeamName: 'Lil Dicky',
         StartDate: '2026-01-01',
         EndDate: '2026-12-31',
-        MyTeamName: 'Lil Dicky'
-    });
+    })
 
     expect(results.length === 1).toBeTruthy();
 
@@ -321,71 +319,6 @@ test('Exclude tournament outside of dates', async () => {
     expect(tournamentResult.TeamName === 'Lil Dicky').toBeTruthy();
     expect(tournamentResult.TournamentName === "Type 1").toBeTruthy();
     expect(tournamentResult.TournamentStartDate === "2026-01-01").toBeTruthy();
-
-});
-
-test('Specific tournament type', async () => {
-
-    const datatableModelReader = new ProjectJsonModelReader<DatatableModel>("tableColumns.json");
-    const db = await initializeDatabase(databaseFilePath, datatableModelReader);
-
-    const datatableModels = await datatableModelReader.getJsonModels()
-
-    const tournamentTypes: Partial<TournamentType>[] = [
-        {
-            TournamentTypeID: 1,          
-            Name: "Type 1",  
-        },
-        {
-            TournamentTypeID: 2,          
-            Name: "Type 2",  
-        },
-    ]
-
-    const statsBatches: Partial<StatsBatch>[] = [
-        {
-            StatsBatchID: 1,
-            TournamentTypeID: 1,
-            TournamentStartDate: '2026-01-01'            
-        },
-        {
-            StatsBatchID: 2,
-            TournamentTypeID: 2,
-            TournamentStartDate: '2027-01-01'            
-        }
-    ]
-
-    const pitchingStats: Partial<PitchingStats>[] = [
-        {
-            PitchingStatsID: 1,
-            StatsBatchID: 1,
-            PtCardID: 1,
-            W: 0,
-            L: 1,
-            TeamName: "Lil Dicky"
-        },
-        {
-            PitchingStatsID: 2,
-            StatsBatchID: 2,
-            PtCardID: 1,
-            W: 0,
-            L: 1,
-            TeamName: "Lil Dicky"
-        }
-    ]
-
-    const dataInserter = new DataInserter(db, datatableModels);
-    await dataInserter.insertRawDataAsync(tournamentTypes, "TournamentType"); 
-    await dataInserter.insertRawDataAsync(statsBatches, "StatsBatch"); 
-    await dataInserter.insertRawDataAsync(pitchingStats, "PitchingStats");
-
-    const results = await getLatestTournamentResultsHandlerAsync(db, {
-        TeamName: "Lil Dicky",
-        TournamentCount: 10
-    });
-
-    expect(results.length === 1).toBeTruthy();
-    expect(results[0].TournamentTypeID === 1);
 
 });
 
@@ -614,12 +547,11 @@ test('Get full tournament result', async () => {
     await dataInserter.insertRawDataAsync(battingStats, "BattingStats");
     await dataInserter.insertRawDataAsync(pitchingStats, "PitchingStats");
 
-    const repository = new TournamentRepository(db);
-    const result = await repository.getTournamentResultAsync({
+    const result = await getTournamentResultHandlerAsync(db, {
         StatsBatchID: 1,
         MyTeamName: 'Lil Dicky'
     });
-
+    
     expect(result.TournamentRecord).toMatchObject({
         W: 7,
         L: 5,

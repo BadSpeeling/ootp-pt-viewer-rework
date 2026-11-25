@@ -7,6 +7,7 @@ import { TableColumn } from 'react-data-table-component';
 import { TournamentTypePicker } from "../tournamentTypePicker";
 import { TournamentBattingStats, TournamentPitchingStats, TournamentRecord, TournamentType, Position, StatsType, Bats, Throws} from '../../userInterfaceTypes'
 import { TournamentDatePicker } from "../tournamentDatePicker";
+import { TournamentRecordResults } from "./tournamentRecordResults";
 
 export function TournamentStats () {
 
@@ -42,7 +43,6 @@ export function TournamentStats () {
 
         if (selectedTournamentType) {
         
-            getRecentTournamentResults(selectedTournamentType!.TournamentTypeID);
             setBattingStats([]);
             setPitchingStats([]);
 
@@ -50,32 +50,29 @@ export function TournamentStats () {
 
     }, [selectedTournamentType]);
 
-    const getRecentTournamentResults = async (tournamentTypeID: number) => {
-
-        const currDate = new Date();
-        currDate.setDate(currDate.getDate() - 7);
-
-        const recentTournamentResults = await window.electronAPI.getLatestTournamentResults({
-            TeamName: "Lil Dicky",
-            TournamentTypeID: tournamentTypeID,
-        });
-        setRecentTournamentResults(recentTournamentResults);
-
-    };
-
     const dataLoadHandler = async () => {
 
         if (!selectedTournamentType?.TournamentTypeID) {
             toast.error("Select a tournament!");
         }
-        
-        if (statsTypeID === StatsType.BATTING) {
-            const statsResult = await getBattingStats(selectedTournamentType!.TournamentTypeID, qualifierValue.length > 0 ? parseInt(qualifierValue) : 0, 'ANY', tournamentStartDate, tournamentEndDate, teamName);
-            setBattingStats(statsResult);
-        }
-        else if (statsTypeID === StatsType.PITCHING) {
-            const statsResult = await getPitchingStats(selectedTournamentType!.TournamentTypeID, qualifierValue.length > 0 ? parseInt(qualifierValue) : 0, tournamentStartDate, tournamentEndDate, teamName);
-            setPitchingStats(statsResult);
+        else {
+
+            const tournamentResult = await window.electronAPI.getTimeframeTournamentResults({
+                TournamentTypeID: selectedTournamentType!.TournamentTypeID,
+                MyTeamName: "Lil Dicky",
+                StartDate: tournamentStartDate,
+                EndDate: tournamentEndDate,
+            })
+
+            if (tournamentResult) {
+                setBattingStats(tournamentResult.TournamentBattingStats);
+                setPitchingStats(tournamentResult.TournamentPitchingStats);
+                setRecentTournamentResults(tournamentResult.TournamentRecords);
+            }
+            else {
+                toast.error("Could not load the tournament results");
+            }
+
         }
 
     }
@@ -89,7 +86,7 @@ export function TournamentStats () {
         <>
             <div>
                 <div className="mb-2"><TournamentTypePicker selectedTournamentType={selectedTournamentType} setSelectedTournamentType={setSelectedTournamentType} tournaments={tournamentTypes}/></div>
-                {/* <TournamentRecordResults showTournamentName={false} tournamentResults={recentTournamentResults} /> */}
+                <TournamentRecordResults showTournamentName={false} tournamentResults={recentTournamentResults} setTournamentResult={undefined} />
             </div>
             <div>
                 <div className="m-4">

@@ -13,7 +13,7 @@ export function Landing ({ setTournamentResult }: LandingProps) {
 
         const getRecentTournamentResults = async () => {
 
-            const lastTournamentResults = await window.electronAPI.getLatestTournamentResults({
+            const lastTournamentResults = await window.electronAPI.getLatestTournamentRecords({
                 TeamName: "Lil Dicky",
                 TournamentCount: 10,
             });

@@ -3,7 +3,7 @@
 import { contextBridge, ipcRenderer } from 'electron/renderer'
 import { ImportStatFileRequest } from './backend/types';
 import { BattingStatsFilter, PitchingStatsFilter } from './backend/stats-reading';
-import { GetLastestTournamentResultsQuery } from './backend/database/repositories/types';
+import { GetLatestTournamentRecordsQuery, GetTimeframeTournamentRecordsQuery } from './backend/database/repositories/types';
 
 contextBridge.exposeInMainWorld('electronAPI', {
     
@@ -17,7 +17,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     clearPtDataFolder: (ptDataFolderPath: string[]) => ipcRenderer.invoke('clearPtDataFolder', ptDataFolderPath),
     getTournamentBattingStats: (battingStatsFilter: BattingStatsFilter) => ipcRenderer.invoke('getTournamentBattingStats', battingStatsFilter),
     getTournamentPitchingStats: (pitchingStatsFilter: PitchingStatsFilter) => ipcRenderer.invoke('getTournamentPitchingStats', pitchingStatsFilter),
-    getLatestTournamentResults: (query: GetLastestTournamentResultsQuery) => ipcRenderer.invoke('getLatestTournamentResults', query),
+    getLatestTournamentRecords: (query: GetLatestTournamentRecordsQuery) => ipcRenderer.invoke('getLatestTournamentRecords', query),
+    getTimeframeTournamentResults: (query: GetTimeframeTournamentRecordsQuery) => ipcRenderer.invoke('getTimeframeTournamentResults', query),
     getPtRoster: () => ipcRenderer.invoke('getPtRoster'),
     getTournamentResult: (statsBatchID: number) => ipcRenderer.invoke('getTournamentResult', statsBatchID),
 

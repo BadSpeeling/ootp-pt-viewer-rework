@@ -1,7 +1,7 @@
 import { Database } from "../Database";
 import { Repository } from "./Repository";
-import { GetLastestTournamentResultsQuery, GetTimeframeTournamentRecordsQuery, GetTournamentResultQuery } from "./types";
-import { TournamentRecord, TournamentBattingStats, TournamentPitchingStats, TournamentResult } from '../../../userInterfaceTypes';
+import { GetLatestTournamentRecordsQuery, GetTimeframeTournamentRecordsQuery as GetTimeframeTournamentResultsQuery, GetTournamentResultQuery } from "./types";
+import { TournamentRecord, TournamentBattingStats, TournamentPitchingStats, TournamentResult, TimeframeTournamentResults } from '../../../userInterfaceTypes';
 import { TournamentBattingStatsSum, TournamentPitchingStatsSum } from '../../types'
 
 export class TournamentRepository extends Repository {
@@ -34,15 +34,15 @@ DELETE FROM StatsBatch WHERE StatsBatchID = ${statsBatchID};
 
     }
 
-	public async getTimeframeTournamentRecords (command: GetTimeframeTournamentRecordsQuery): Promise<TournamentRecord[]> {
+	public async getTimeframeTournamentRecords (query: GetTimeframeTournamentResultsQuery): Promise<TournamentRecord[]> {
 
 		try {
 			await this.database.openConnection();
-			await this.database.execute(this.statsBatchLoadSeriesScript(command.StartDate, command.EndDate, command.TournamentTypeID));
+			await this.database.execute(this.statsBatchLoadSeriesScript(query.StartDate, query.EndDate, query.TournamentTypeID));
 			await this.database.execute(this.loadRawPitchingTournamentResultScript());
 			const tournamentRecords = await this.database.getAllMapped<TournamentRecord>(this.getTournamentWinResults());
 
-			return this.getTeamRecordResults(tournamentRecords, command.MyTeamName);
+			return this.getTeamRecordResults(tournamentRecords, query.MyTeamName);
 		}
 		finally {
 			await this.database.closeConnection();
@@ -50,7 +50,7 @@ DELETE FROM StatsBatch WHERE StatsBatchID = ${statsBatchID};
 
 	}
 
-	public async getLatestTournamentRecords (query: GetLastestTournamentResultsQuery): Promise<TournamentRecord[]> {
+	public async getLatestTournamentRecords (query: GetLatestTournamentRecordsQuery): Promise<TournamentRecord[]> {
 
 		try {
 			await this.database.openConnection();
@@ -59,6 +59,33 @@ DELETE FROM StatsBatch WHERE StatsBatchID = ${statsBatchID};
 			const tournamentRecord = await this.database.getAllMapped<TournamentRecord>(this.getTournamentWinResults());
 
 			return this.getTeamRecordResults(tournamentRecord, query.TeamName);
+		}
+		finally {
+			await this.database.closeConnection();
+		}
+
+	}
+
+	public async getTimeframeTournamentResultsAsync (query: GetTimeframeTournamentResultsQuery): Promise<TimeframeTournamentResults> { 
+
+		try {
+			await this.database.openConnection();
+			await this.database.execute(this.statsBatchLoadSeriesScript(query.StartDate, query.EndDate, query.TournamentTypeID));
+			await this.database.execute(this.loadRawPitchingTournamentResultScript());
+			const tournamentRecords = await this.database.getAllMapped<TournamentRecord>(this.getTournamentWinResults());
+			const teamTournamentRecords = this.getTeamRecordResults(tournamentRecords, query.MyTeamName);
+			
+			const tournamentPitchingTotals = await this.database.getAllMapped<TournamentPitchingStatsSum>(this.getTournamentPitchingTotalsScript("ANY"));
+			const tournamentBattingTotals = await this.database.getAllMapped<TournamentBattingStatsSum>(this.getTournamentBattingTotalsScript("ANY"));
+
+			const tournamentBattingResult = this.addBattingRateStats(tournamentBattingTotals);
+			const tournamentPitchingResult = this.addPitchingRateStats(tournamentPitchingTotals);
+
+			return {
+				TournamentRecords: teamTournamentRecords,
+				TournamentBattingStats: tournamentBattingResult,
+				TournamentPitchingStats: tournamentPitchingResult,
+			}
 		}
 		finally {
 			await this.database.closeConnection();
@@ -138,6 +165,7 @@ from (
 ) r
 join StatsBatch sb on sb.StatsBatchID = r.StatsBatchID
 join TournamentType tt on sb.TournamentTypeID = tt.TournamentTypeID
+order by UNIXEPOCH(sb.TournamentStartDate) DESC
 		`
 	}
 
