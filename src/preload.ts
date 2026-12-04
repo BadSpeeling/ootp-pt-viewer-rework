@@ -3,7 +3,7 @@
 import { contextBridge, ipcRenderer } from 'electron/renderer'
 import { ImportStatFileRequest } from './backend/types';
 import { BattingStatsFilter, PitchingStatsFilter } from './backend/stats-reading';
-import { GetLatestTournamentRecordsQuery, GetTimeframeTournamentRecordsQuery } from './backend/database/repositories/types';
+import { GetLatestTournamentRecordsQuery, GetPtRosterQuery, GetTimeframeTournamentRecordsQuery } from './backend/database/repositories/types';
 
 contextBridge.exposeInMainWorld('electronAPI', {
     
@@ -19,7 +19,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getTournamentPitchingStats: (pitchingStatsFilter: PitchingStatsFilter) => ipcRenderer.invoke('getTournamentPitchingStats', pitchingStatsFilter),
     getLatestTournamentRecords: (query: GetLatestTournamentRecordsQuery) => ipcRenderer.invoke('getLatestTournamentRecords', query),
     getTimeframeTournamentResults: (query: GetTimeframeTournamentRecordsQuery) => ipcRenderer.invoke('getTimeframeTournamentResults', query),
-    getPtRoster: () => ipcRenderer.invoke('getPtRoster'),
+    getPtRoster: (query: GetPtRosterQuery) => ipcRenderer.invoke('getPtRoster', query),
     getTournamentResult: (statsBatchID: number) => ipcRenderer.invoke('getTournamentResult', statsBatchID),
 
 });

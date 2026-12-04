@@ -3,78 +3,26 @@ import React from 'react';
 import DataTable from 'react-data-table-component';
 import { TableColumn } from 'react-data-table-component';
 import { PtCard } from './ptCard';
-import { Position, Bats, Throws, StatsType, PtCardRatings, PtCardRosterStatus } from '../userInterfaceTypes'
+import { Position, Bats, Throws, StatsType, PtCardRatings, PtCardRosterStatus, PtCardFilter } from '../userInterfaceTypes'
 
 export function PtRoster () {
 
-    React.useEffect(() => {
+    const getPtRoster = async () => {
 
-        const getPtRoster = async () => {
+        const ptRoster = await window.electronAPI.getPtRoster({
+            MinCardValue: ptCardFilter.MinCardValue ? parseInt(ptCardFilter.MinCardValue) : 0,
+            MaxCardValue: ptCardFilter.MaxCardValue ? parseInt(ptCardFilter.MaxCardValue) : 0,
+            OnlyLiveCardsFlag: ptCardFilter.OnlyLiveCardsFlag,
+        });
+        setPtRoster(ptRoster);
 
-            const ptRoster = await window.electronAPI.getPtRoster();
-            setPtRoster(ptRoster);
+    };
 
-        };
-
-        getPtRoster();
-
-    }, []);
-
-    const getPositionRatings = () => {
-        const positionColumns: TableColumn<PtCardRatings>[] = [];
-
-        if (positionCheckbox.IsCCheckedFlag) {
-            positionColumns.push({ name: 'C Rating', selector: r => r.RatingC, sortable: true})
-        }
-        if (positionCheckbox.Is1BCheckedFlag) {
-            positionColumns.push({ name: '1B Rating', selector: r => r.Rating1B, sortable: true})
-        }
-        if (positionCheckbox.Is2BCheckedFlag) {
-            positionColumns.push({ name: '2B Rating', selector: r => r.Rating2B, sortable: true})
-        }
-        if (positionCheckbox.Is3BCheckedFlag) {
-            positionColumns.push({ name: '3B Rating', selector: r => r.Rating3B, sortable: true})
-        }
-        if (positionCheckbox.IsSSCheckedFlag) {
-            positionColumns.push({ name: 'SS Rating', selector: r => r.RatingSS, sortable: true})
-        }
-        if (positionCheckbox.IsLFCheckedFlag) {
-            positionColumns.push({ name: 'LF Rating', selector: r => r.RatingLF, sortable: true})
-        }
-        if (positionCheckbox.IsCFCheckedFlag) {
-            positionColumns.push({ name: 'CF Rating', selector: r => r.RatingCF, sortable: true})
-        }
-        if (positionCheckbox.IsRFCheckedFlag) {
-            positionColumns.push({ name: 'RF Rating', selector: r => r.RatingRF, sortable: true})
-        }
-
-        return positionColumns;
-    }
-
-    const getSummedRatings = () => {
-        if (statsType === StatsType.PITCHING) {
-            const ret: TableColumn<PtCardRatings>[] = [
-                { name: 'Total Pitching', selector: r => r.TotalPitchingRating, sortable: true, width:'50%'}
-            ]
-            return ret;
-        }
-        else if (statsType === StatsType.BATTING) {
-            const ret: TableColumn<PtCardRatings>[] = [    
-                { name: 'Total Batting', selector: r => r.TotalBattingRating, sortable: true, width:'12.5%'},
-                { name: 'On Base', selector: r => r.OnBaseRating, sortable: true, width:'12.5%'},
-                { name: 'Slugging', selector: r => r.SluggingRating, sortable: true, width:'12.5%'},
-                { name: 'TTO', selector: r => r.ThreeTrueRating, sortable: true, width:'12.5%'}
-            ];
-            return ret;  
-        }
-        else {
-            return [];
-        }
-    }
 
     const [statsType, setStatsType] = React.useState(StatsType.BATTING);
     const [ptRoster, setPtRoster] = React.useState([] as PtCardRatings[]);
     const [selectedPtCard, setSelectedPtCard] = React.useState(null as PtCardRatings | null);
+    const [ptCardFilter, setPtCardFilter] = React.useState({MinCardValue: "40", MaxCardValue: "105", OnlyLiveCardsFlag: false} as PtCardFilter);
     const [positionCheckbox, setPositionCheckbox] = React.useState({
         IsCCheckedFlag: false,
         Is1BCheckedFlag: false,
@@ -92,8 +40,8 @@ export function PtRoster () {
         { name: 'POS', selector: r => Position[r.Position], width: '5%' },
         { name: 'B', selector: r => Bats[r.Bats], width: '5%' },
         { name: 'T', selector: r => Throws[r.Throws], width: '5%' },
-        ...getSummedRatings(),
-        ...getPositionRatings()
+        ...getSummedRatings(statsType),
+        ...getPositionRatings(positionCheckbox)
     ];
     
     const sortByRatings = (a: PtCardRatings, b: PtCardRatings) => {
@@ -132,6 +80,7 @@ export function PtRoster () {
     return (
         <div>
             <div style={{width:"1140px"}}>
+                <PreloadFilters ptCardFilter={ptCardFilter} setPtCardFilter={setPtCardFilter} onFilterSubmit={getPtRoster} />
                 {
                     statsType === StatsType.BATTING && 
                     <div>
@@ -160,7 +109,6 @@ export function PtRoster () {
             }
             {
                 filteredPtRoster
-                    .filter(r => r.CardStatus === PtCardRosterStatus.ACTIVE_ROSTER)
                     .sort((a,b) => {
                        
                         if (a.Position != b.Position) {
@@ -174,6 +122,91 @@ export function PtRoster () {
             }
         </div>
     )
+
+}
+
+type PreloadFiltersProps = {
+    ptCardFilter: PtCardFilter,
+    setPtCardFilter: React.Dispatch<React.SetStateAction<PtCardFilter>>,
+    onFilterSubmit: () => Promise<void>,
+}
+
+function PreloadFilters ({ptCardFilter, setPtCardFilter, onFilterSubmit}: PreloadFiltersProps) {
+
+    return (
+        <div>
+            <div>
+                <div>
+                    <div>Min CardValue</div>
+                    <div><input value={ptCardFilter.MinCardValue} onChange={e => setPtCardFilter({...ptCardFilter, MinCardValue: e.target.value})} type="text"/></div>
+                    <div>Max CardValue</div>
+                    <div><input value={ptCardFilter.MaxCardValue} onChange={e => setPtCardFilter({...ptCardFilter, MaxCardValue: e.target.value})} type="text"/></div>
+                </div>
+                <div>
+                    <div>Only Live Cards?</div>
+                    <div><input checked={ptCardFilter.OnlyLiveCardsFlag} onChange={e => setPtCardFilter({...ptCardFilter, OnlyLiveCardsFlag: e.target.checked})} type="checkbox"/></div>
+                </div>
+            </div>
+            <div>
+                <button onClick={onFilterSubmit}>Submit</button>
+            </div>
+        </div>
+    )
+}
+
+function getSummedRatings (statsType: StatsType) {
+
+    if (statsType === StatsType.PITCHING) {
+        const ret: TableColumn<PtCardRatings>[] = [
+            { name: 'Total Pitching', selector: r => r.TotalPitchingRating, sortable: true, width:'50%'}
+        ]
+        return ret;
+    }
+    else if (statsType === StatsType.BATTING) {
+        const ret: TableColumn<PtCardRatings>[] = [    
+            { name: 'Total Batting', selector: r => r.TotalBattingRating, sortable: true, width:'12.5%'},
+            { name: 'On Base', selector: r => r.OnBaseRating, sortable: true, width:'12.5%'},
+            { name: 'Slugging', selector: r => r.SluggingRating, sortable: true, width:'12.5%'},
+            { name: 'TTO', selector: r => r.ThreeTrueRating, sortable: true, width:'12.5%'}
+        ];
+        return ret;  
+    }
+    else {
+        return [];
+    }
+
+}
+
+function getPositionRatings (positionFilter: PositionCheckbox) {
+
+    const positionColumns: TableColumn<PtCardRatings>[] = [];
+
+    if (positionFilter.IsCCheckedFlag) {
+        positionColumns.push({ name: 'C Rating', selector: r => r.RatingC, sortable: true})
+    }
+    if (positionFilter.Is1BCheckedFlag) {
+        positionColumns.push({ name: '1B Rating', selector: r => r.Rating1B, sortable: true})
+    }
+    if (positionFilter.Is2BCheckedFlag) {
+        positionColumns.push({ name: '2B Rating', selector: r => r.Rating2B, sortable: true})
+    }
+    if (positionFilter.Is3BCheckedFlag) {
+        positionColumns.push({ name: '3B Rating', selector: r => r.Rating3B, sortable: true})
+    }
+    if (positionFilter.IsSSCheckedFlag) {
+        positionColumns.push({ name: 'SS Rating', selector: r => r.RatingSS, sortable: true})
+    }
+    if (positionFilter.IsLFCheckedFlag) {
+        positionColumns.push({ name: 'LF Rating', selector: r => r.RatingLF, sortable: true})
+    }
+    if (positionFilter.IsCFCheckedFlag) {
+        positionColumns.push({ name: 'CF Rating', selector: r => r.RatingCF, sortable: true})
+    }
+    if (positionFilter.IsRFCheckedFlag) {
+        positionColumns.push({ name: 'RF Rating', selector: r => r.RatingRF, sortable: true})
+    }
+
+    return positionColumns;
 
 }
 

@@ -5,7 +5,7 @@ import { OotpExportDataColumn, PtDataExportFile, ImportStatFileRequest } from '.
 import { PtDataExportState, ImportCardResult } from './backend/enums'
 
 import { Database } from './backend/database/Database';
-import { GetLatestTournamentRecordsQuery, GetTimeframeTournamentRecordsQuery as GetTimeframeTournamentResultsQuery } from './backend/database/repositories/types';
+import { GetLatestTournamentRecordsQuery, GetPtRosterQuery, GetTimeframeTournamentRecordsQuery as GetTimeframeTournamentResultsQuery } from './backend/database/repositories/types';
 
 import { LiveUpdate, TournamentType, TournamentBattingStats, TournamentPitchingStats, TournamentRecord, PtCardRatings, TournamentResult, TimeframeTournamentResults } from './userInterfaceTypes';
 
@@ -39,7 +39,7 @@ declare global {
         getTournamentPitchingStats: (pitchingStatsFilter: PitchingStatsFilter) => Promise<TournamentPitchingStats[]>,
         getLatestTournamentRecords: (query: GetLatestTournamentRecordsQuery) => Promise<TournamentRecord[]>,
         getTimeframeTournamentResults: (query: GetTimeframeTournamentResultsQuery) => Promise<TimeframeTournamentResults | null>,
-        getPtRoster: () => Promise<PtCardRatings[]>,
+        getPtRoster: (ptRosterQuery: GetPtRosterQuery) => Promise<PtCardRatings[]>,
         getTournamentResult: (statsBatchID: number) => Promise<TournamentResult | null>,
     }
 
@@ -308,7 +308,7 @@ async function getTournamentResult (e: IpcMainInvokeEvent, statsBatchID: number)
 
 }
 
-async function getPtRoster () {
+async function getPtRoster (e: IpcMainInvokeEvent, ptRosterQuery: GetPtRosterQuery) {
     try {
 
         const ptRosterModelReader = new ProjectJsonModelReader<OotpExportDataColumn>("ptRoster.json")
@@ -317,7 +317,7 @@ async function getPtRoster () {
         const ptRosterReader = new OotpCsvExportReader(ptRosterModel, settings.ptRosterExportFilePath);
         const ptRoster = await ptRosterReader.readExport();
 
-        return await getPtRosterHandlerAsync(getDatabase(), ptRoster);
+        return await getPtRosterHandlerAsync(getDatabase(), ptRoster, ptRosterQuery);
 
     }
     catch (err) {

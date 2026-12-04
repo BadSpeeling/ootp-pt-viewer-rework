@@ -4,7 +4,7 @@ import { LiveUpdateRepository, PtRosterRepository, TournamentRepository, Tournam
 import { mapLiveUpdate, mapPtRoster, mapTournamentTypes } from './backend/mappers';
 import { LiveUpdate, TournamentType, PtCardRatings } from './userInterfaceTypes';
 import { OotpDataExport } from "./backend/export-stats";
-import { GetLatestTournamentRecordsQuery, GetTimeframeTournamentRecordsQuery, GetTournamentResultQuery } from "./backend/database/repositories/types";
+import { GetLatestTournamentRecordsQuery, GetPtRosterQuery, GetTimeframeTournamentRecordsQuery, GetTournamentResultQuery } from "./backend/database/repositories/types";
 
 export async function getLiveUpdatesHandlerAsync (database: Database): Promise<LiveUpdate[]> {
 
@@ -33,10 +33,10 @@ export async function getTournamentTypesHandlerAsync (database: Database): Promi
 
 }
 
-export async function getPtRosterHandlerAsync (database: Database, exportedPtRoster: OotpDataExport): Promise<PtCardRatings[]> {
+export async function getPtRosterHandlerAsync (database: Database, exportedPtRoster: OotpDataExport, ptRosterQuery: GetPtRosterQuery): Promise<PtCardRatings[]> {
 
 	const ptRosterRepo = new PtRosterRepository(database, exportedPtRoster);
-	const ptRoster = await ptRosterRepo.loadPtRoster();
+	const ptRoster = await ptRosterRepo.loadPtRoster(ptRosterQuery);
 	return mapPtRoster(ptRoster);
 
 }

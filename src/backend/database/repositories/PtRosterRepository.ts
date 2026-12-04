@@ -1,5 +1,5 @@
 import { Database } from "../Database";
-import { PtRosterResult } from "./types";
+import { PtRosterResult, GetPtRosterQuery } from "./types";
 import { Repository } from "./Repository";
 import { OotpDataExport } from '../../export-stats'
 
@@ -12,14 +12,14 @@ export class PtRosterRepository extends Repository {
         this.ptRoster = ptRoster;
     }
 
-    async loadPtRoster () {
+    async loadPtRoster (ptRosterQuery: GetPtRosterQuery) {
         
         const loadPtCurrentRosterScript = this.ptRoster.generateLoadExportedDataScript(undefined, "PtRoster");
 
         await this.database.openConnection();
         await this.database.execute(loadPtCurrentRosterScript);
         await this.database.execute(this.loadPtCardsScript());
-        const ptRoster = await this.database.getAllMapped<PtRosterResult>(this.getPtCardRatings());
+        const ptRoster = await this.database.getAllMapped<PtRosterResult>(this.getPtCardRatings(ptRosterQuery));
         await this.database.closeConnection();
 
         return ptRoster;
@@ -40,7 +40,7 @@ limit 1;
         `
     }
 
-    private getPtCardRatings () {
+    private getPtCardRatings (ptRosterQuery: GetPtRosterQuery) {
         return `
 select 
     case 
@@ -85,7 +85,11 @@ select
     LearnRF
 from PtCard pt
 join temp.latestLiveUpdate lu on pt.CardType != 1 or lu.LiveUpdateID = pt.LiveUpdateID
-left join temp.PtRoster t on pt.CardID = t.CardID        
+left join temp.PtRoster t on pt.CardID = t.CardID
+where 1=1
+${ptRosterQuery.MinCardValue ? `AND pt.CardValue >= ${ptRosterQuery.MinCardValue}` : ''}
+${ptRosterQuery.MaxCardValue ? `AND pt.CardValue <= ${ptRosterQuery.MaxCardValue}` : ''}
+${ptRosterQuery.OnlyLiveCardsFlag ? `AND pt.CardType = 1` : ''}
         `
     } 
 

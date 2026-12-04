@@ -23,6 +23,12 @@ export interface GetTournamentResultQuery {
     MyTeamName: string,
 }
 
+export interface GetPtRosterQuery {
+    MinCardValue: number,
+    MaxCardValue: number,
+    OnlyLiveCardsFlag: boolean,
+}
+
 export interface PtRosterResult {
     CardStatus: PtCardRosterStatus, 
     CardTitle: string, 

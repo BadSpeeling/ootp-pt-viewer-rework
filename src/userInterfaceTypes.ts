@@ -124,3 +124,9 @@ export interface PtCardRatings {
     RatingCF: number,
     RatingRF: number,
 }
+
+export interface PtCardFilter {
+    MinCardValue: string,
+    MaxCardValue: string,
+    OnlyLiveCardsFlag: boolean,
+}
