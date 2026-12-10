@@ -166,6 +166,12 @@ function PostloadFilters ({postLoadFilters, setPostLoadFilters, maxTotalBattingR
 
     return (
         <div>
+            <div>
+                <select className="border-gray border-1 rounded-md" value={postLoadFilters.StatsType} onChange={(e) => setPostLoadFilters({...postLoadFilters, StatsType: parseInt(e.target.value)})}>
+                    <option value={StatsType.BATTING}>Batting</option>
+                    <option value={StatsType.PITCHING}>Pitching</option>
+                </select>
+            </div>
             {
                 postLoadFilters.StatsType === StatsType.BATTING && 
                 <div>
@@ -199,12 +205,6 @@ function PostloadFilters ({postLoadFilters, setPostLoadFilters, maxTotalBattingR
             </div>
             <div>
                 My Cards <input type="checkbox" checked={postLoadFilters.OnlyMyCardsFilterFlag} onChange={e => setPostLoadFilters({...postLoadFilters, OnlyMyCardsFilterFlag: e.target.checked})} />
-            </div>
-            <div>
-                <select className="border-gray border-1 rounded-md" value={postLoadFilters.StatsType} onChange={(e) => setPostLoadFilters({...postLoadFilters, StatsType: parseInt(e.target.value)})}>
-                    <option value={StatsType.BATTING}>Batting</option>
-                    <option value={StatsType.PITCHING}>Pitching</option>
-                </select>
             </div>
             <div onClick={e => setPtRosterState(PtRosterState.SET_PRELOAD_FILTERS)}>
                 <button>Back</button>
