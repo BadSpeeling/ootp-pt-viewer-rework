@@ -1,6 +1,6 @@
 import { Position, Bats, Throws, PtCardRosterStatus, StatsType } from './backend/enums'
 
-export { PtCardRosterStatus, ImportCardResult, Position, Bats, Throws, StatsType, PtDataExportState } from './backend/enums'
+export { PtCardRosterStatus, ImportCardResult, Position, Bats, Throws, StatsType, PtDataExportState, PtRosterState } from './backend/enums'
 
 export enum CurrentPage {
     LANDING,CARD_IMPORTER,STATS_IMPORTER,TOURNAMENT_STATS,PT_ROSTER,TOURNAMENT_RESULT,

@@ -3,7 +3,7 @@ import React from 'react';
 import DataTable from 'react-data-table-component';
 import { TableColumn } from 'react-data-table-component';
 import { PtCard } from './ptCard';
-import { Position, Bats, Throws, StatsType, PtCardRatings, PtCardRosterStatus, PtCardFilters, PostPtCardLoadFilters, PositionCheckbox } from '../userInterfaceTypes'
+import { Position, Bats, Throws, StatsType, PtCardRatings, PtCardRosterStatus, PtCardFilters, PostPtCardLoadFilters, PositionCheckbox, PtRosterState } from '../userInterfaceTypes'
 
 export function PtRoster () {
 
@@ -15,8 +15,10 @@ export function PtRoster () {
             OnlyLiveCardsFlag: ptCardFilters.OnlyLiveCardsFlag,
         });
         setPtRoster(ptRoster);
-
+        setPtRosterState(PtRosterState.ROSTER_LOADED);
     };
+
+    const [ptRosterState, setPtRosterState] = React.useState(PtRosterState.SET_PRELOAD_FILTERS);
 
     const [ptRoster, setPtRoster] = React.useState([] as PtCardRatings[]);
     const [selectedPtCard, setSelectedPtCard] = React.useState(null as PtCardRatings | null);
@@ -96,8 +98,8 @@ export function PtRoster () {
     return (
         <div>
             <div style={{width:"1140px"}}>
-                <PreloadFilters ptCardFilter={ptCardFilters} setPtCardFilter={setPtCardFilters} onFilterSubmit={getPtRoster} />
-                <PostloadFilters postLoadFilters={postPtCardLoadFilters} setPostLoadFilters={setPostPtCardLoadFilters} maxTotalBattingRating={filteredPtRoster.length > 0 ? filteredPtRoster.map(r => r.TotalBattingRating).reduce((p, c) => Math.max(p, c)) : 0} maxTotalPitchingRating={filteredPtRoster.length > 0 ? filteredPtRoster.map(r => r.TotalPitchingRating).reduce((p, c) => Math.max(p, c)): 0} />
+                { ptRosterState === PtRosterState.SET_PRELOAD_FILTERS && <PreloadFilters ptCardFilter={ptCardFilters} setPtCardFilter={setPtCardFilters} onFilterSubmit={getPtRoster} /> }
+                { ptRosterState === PtRosterState.ROSTER_LOADED && <PostloadFilters postLoadFilters={postPtCardLoadFilters} setPostLoadFilters={setPostPtCardLoadFilters} maxTotalBattingRating={filteredPtRoster.length > 0 ? filteredPtRoster.map(r => r.TotalBattingRating).reduce((p, c) => Math.max(p, c)) : 0} maxTotalPitchingRating={filteredPtRoster.length > 0 ? filteredPtRoster.map(r => r.TotalPitchingRating).reduce((p, c) => Math.max(p, c)): 0} setPtRosterState={setPtRosterState} /> }
                 <DataTable columns={columns} data={filteredPtRoster.sort(sortByRatings)} onRowClicked={(row, e) => {
                     setSelectedPtCard(row);
                 }} pagination />
@@ -157,9 +159,10 @@ type PostloadFiltersProps = {
     setPostLoadFilters: React.Dispatch<React.SetStateAction<PostPtCardLoadFilters>>,
     maxTotalBattingRating: number,
     maxTotalPitchingRating: number,
+    setPtRosterState: React.Dispatch<React.SetStateAction<PtRosterState>>,
 }
 
-function PostloadFilters ({postLoadFilters, setPostLoadFilters, maxTotalBattingRating, maxTotalPitchingRating}: PostloadFiltersProps) {
+function PostloadFilters ({postLoadFilters, setPostLoadFilters, maxTotalBattingRating, maxTotalPitchingRating, setPtRosterState}: PostloadFiltersProps) {
 
     return (
         <div>
@@ -202,6 +205,9 @@ function PostloadFilters ({postLoadFilters, setPostLoadFilters, maxTotalBattingR
                     <option value={StatsType.BATTING}>Batting</option>
                     <option value={StatsType.PITCHING}>Pitching</option>
                 </select>
+            </div>
+            <div onClick={e => setPtRosterState(PtRosterState.SET_PRELOAD_FILTERS)}>
+                <button>Back</button>
             </div>
         </div>
     )

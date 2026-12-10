@@ -37,3 +37,7 @@ export enum PtCardRosterStatus {
 export enum ImportCardResult {
     SUCCESS,FAIL,LIVE_UPDATE_NEEDED
 }
+
+export enum PtRosterState {
+    SET_PRELOAD_FILTERS,ROSTER_LOADED
+}
