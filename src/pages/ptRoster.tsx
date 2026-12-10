@@ -107,19 +107,6 @@ export function PtRoster () {
             {
                 selectedPtCard && <PtCard ptCard={selectedPtCard} />
             }
-            {
-                filteredPtRoster
-                    .sort((a,b) => {
-                       
-                        if (a.Position != b.Position) {
-                            return a.Position - b.Position;
-                        }
-
-                        return b.CardValue - a.CardValue;
-
-                    })
-                    .map(myCard => <div>{myCard.CardTitle}</div>)
-            }
         </div>
     )
 
