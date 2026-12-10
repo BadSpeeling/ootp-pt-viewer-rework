@@ -1,4 +1,4 @@
-import { Position, Bats, Throws, PtCardRosterStatus } from './backend/enums'
+import { Position, Bats, Throws, PtCardRosterStatus, StatsType } from './backend/enums'
 
 export { PtCardRosterStatus, ImportCardResult, Position, Bats, Throws, StatsType, PtDataExportState } from './backend/enums'
 
@@ -125,8 +125,28 @@ export interface PtCardRatings {
     RatingRF: number,
 }
 
-export interface PtCardFilter {
+export interface PtCardFilters {
     MinCardValue: string,
     MaxCardValue: string,
     OnlyLiveCardsFlag: boolean,
+}
+
+export interface PostPtCardLoadFilters {
+    StatsType: StatsType,
+    PositionCheckbox: PositionCheckbox,
+    MinTotalBattingRating: number,
+    MinTotalPitchingRating: number,
+    OnlyMyCardsFilterFlag: boolean,
+}
+
+export interface PositionCheckbox {
+    IsCCheckedFlag: boolean,
+    Is1BCheckedFlag: boolean,
+    Is2BCheckedFlag: boolean,
+    Is3BCheckedFlag: boolean,
+    IsSSCheckedFlag: boolean,
+    IsLFCheckedFlag: boolean,
+    IsCFCheckedFlag: boolean,
+    IsRFCheckedFlag: boolean,
+    IsDHCheckedFlag: boolean,
 }
